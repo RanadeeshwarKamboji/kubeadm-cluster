@@ -152,14 +152,54 @@ validate_disk() {
 
 validate_internet() {
 
-    log_step "Checking Internet Connectivity"
+    log_step "Checking Required HTTPS Endpoints"
 
-    if ping -c 2 8.8.8.8 >/dev/null 2>&1; then
-        log_success "Internet connectivity verified."
-    else
-        log_error "No Internet connectivity."
+    local endpoints=(
+        "Docker repository|https://download.docker.com/linux/ubuntu/gpg|download.docker.com"
+        "Kubernetes repository|https://pkgs.k8s.io/core:/stable:/v${KUBERNETES_VERSION}/deb/Release.key|pkgs.k8s.io"
+        "Kubernetes registry|https://registry.k8s.io/v2/|registry.k8s.io"
+        "GitHub releases|https://github.com/|github.com"
+    )
+
+    if [[ "${INSTALLER_ROLE:-unknown}" == "control-plane" ]]; then
+        endpoints+=(
+            "Calico manifests|https://raw.githubusercontent.com/projectcalico/calico/${CALICO_VERSION}/manifests/calico.yaml|raw.githubusercontent.com"
+        )
+    fi
+
+    local endpoint
+    local label
+    local url
+    local host
+    local failed=0
+
+    for endpoint in "${endpoints[@]}"; do
+        IFS='|' read -r label url host <<< "${endpoint}"
+
+        if command -v curl >/dev/null 2>&1; then
+            if curl --fail --silent --show-error \
+                --connect-timeout 5 --max-time 15 \
+                --output /dev/null "${url}"; then
+                log_success "${label} reachable (${host}:443)."
+            else
+                log_error "${label} unreachable (${host}:443)."
+                failed=1
+            fi
+        elif timeout 10 bash -c "exec 3<>/dev/tcp/${host}/443" \
+            >/dev/null 2>&1; then
+            log_success "${label} reachable (${host}:443)."
+        else
+            log_error "${label} unreachable (${host}:443)."
+            failed=1
+        fi
+    done
+
+    if (( failed != 0 )); then
+        log_error "One or more required download endpoints are unavailable."
         exit 1
     fi
+
+    log_success "Required HTTPS connectivity verified."
 
 }
 
