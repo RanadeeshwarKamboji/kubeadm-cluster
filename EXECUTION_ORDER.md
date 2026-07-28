@@ -13,7 +13,7 @@ application pods by default (`SCHEDULE_ON_CONTROL_PLANE=true` in `config.env`).
 2. Ensure each node has a static IP and internet access.
 3. Confirm Pod CIDR will **not** overlap your LAN.
    - Default in this repo: `10.244.0.0/16`
-   - Example LAN `192.168.1.0/24` is safe with that default.
+   - Your LAN `10.1.120.0/24` is safe with that default.
 4. Open required ports:
    - Control plane: `6443`, `2379-2380`, `10250`, `10257`, `10259`
    - Workers: `10250`
@@ -35,13 +35,17 @@ sudo hostnamectl set-hostname master01
 
 # worker
 sudo hostnamectl set-hostname worker01
+
+# second worker
+sudo hostnamectl set-hostname worker02
 ```
 
 Edit `/etc/hosts` on **all** nodes:
 
 ```text
-192.168.1.10 master01
-192.168.1.11 worker01
+10.1.120.213 master01
+10.1.120.214 worker01
+10.1.120.215 worker02
 ```
 
 Clone the repository:
@@ -66,7 +70,7 @@ Required values:
 
 | Variable | Example | Notes |
 | --- | --- | --- |
-| `CONTROL_PLANE_IP` | `192.168.1.10` | Must match the control-plane node IP |
+| `CONTROL_PLANE_IP` | `10.1.120.213` | Must match the control-plane node IP |
 | `KUBERNETES_VERSION` | `1.36` | Supported default |
 | `POD_NETWORK_CIDR` | `10.244.0.0/16` | Must not overlap LAN |
 | `CALICO_VERSION` | `v3.32.0` | Pinned tested Calico release |
@@ -112,6 +116,7 @@ From the control plane:
 
 ```bash
 scp output/join-worker.sh worker01:/path/to/kubeadm-cluster/
+scp output/join-worker.sh worker02:/path/to/kubeadm-cluster/
 ```
 
 Accepted locations on the worker:

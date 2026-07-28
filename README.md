@@ -162,7 +162,7 @@ cluster.local
 ```
 
 Important: `POD_NETWORK_CIDR` must **not** overlap your node LAN.
-If your nodes are on `192.168.1.0/24`, do **not** use `192.168.0.0/16` for pods.
+This cluster uses node LAN `10.1.120.0/24`. Do **not** use a pod CIDR that overlaps that range (for example avoid `10.1.0.0/16`).
 
 The values are configurable in:
 
@@ -258,7 +258,7 @@ Example:
 ```bash
 CLUSTER_NAME="kubernetes"
 
-CONTROL_PLANE_IP="192.168.1.10"
+CONTROL_PLANE_IP="10.1.120.213"
 
 KUBERNETES_VERSION="1.36"
 
@@ -301,10 +301,11 @@ Control plane:
 sudo hostnamectl set-hostname master01
 ```
 
-Worker:
+Workers:
 
 ```bash
 sudo hostnamectl set-hostname worker01
+sudo hostnamectl set-hostname worker02
 ```
 
 ---
@@ -318,9 +319,9 @@ sudo vi /etc/hosts
 Example:
 
 ```
-192.168.1.10 master01
-192.168.1.11 worker01
-192.168.1.12 worker02
+10.1.120.213 master01
+10.1.120.214 worker01
+10.1.120.215 worker02
 ```
 
 ---
@@ -414,7 +415,7 @@ cat output/join-worker.sh
 Output:
 
 ```bash
-kubeadm join 192.168.1.10:6443 \
+kubeadm join 10.1.120.213:6443 \
 --token xxxxx \
 --discovery-token-ca-cert-hash sha256:xxxxx
 ```
@@ -427,6 +428,7 @@ Copy the join script into the worker repository root (or `output/`):
 
 ```bash
 scp output/join-worker.sh worker01:/path/to/kubeadm-cluster/join-worker.sh
+scp output/join-worker.sh worker02:/path/to/kubeadm-cluster/join-worker.sh
 ```
 
 On worker node:
