@@ -108,6 +108,23 @@ output/join-worker.sh
 output/cluster-info.txt
 ```
 
+### Configure kubectl for the login user
+
+Because the installer is run with `sudo`, configure the regular login user's
+kubeconfig before running `kubectl` without `sudo`:
+
+```bash
+mkdir -p "$HOME/.kube"
+sudo cp /etc/kubernetes/admin.conf "$HOME/.kube/config"
+sudo chown "$(id -u):$(id -g)" "$HOME/.kube/config"
+chmod 600 "$HOME/.kube/config"
+
+kubectl get nodes -o wide
+```
+
+Run these commands on the control-plane node as the regular login user, not from
+a root shell. Do not copy `admin.conf` to worker nodes.
+
 ---
 
 ## 4. Copy the worker join script
@@ -218,10 +235,11 @@ After reset, re-run the install role for that node.
 1. Prepare OS / hostnames / /etc/hosts on all nodes
 2. Edit config.env (CONTROL_PLANE_IP, CIDRs, versions)
 3. sudo ./install.sh --role control-plane
-4. scp output/join-worker.sh to each worker repo root
-5. sudo ./install.sh --role worker  (each worker)
-6. kubectl get nodes / pods -A
-7. Deploy a test app and verify it can run on master
+4. Configure ~/.kube/config for the control-plane login user
+5. scp output/join-worker.sh to each worker repo root
+6. sudo ./install.sh --role worker  (each worker)
+7. kubectl get nodes / pods -A
+8. Deploy a test app and verify it can run on master
 ```
 
 ---
