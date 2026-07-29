@@ -156,6 +156,22 @@ sudo ./install.sh --role worker
 
 ## 6. Validate the cluster
 
+On every node, verify that containerd and kubelet are running:
+
+```bash
+sudo systemctl status containerd kubelet --no-pager
+sudo systemctl is-active containerd kubelet
+sudo systemctl --failed
+```
+
+Both `containerd` and `kubelet` should report `active`. If either service is
+inactive:
+
+```bash
+sudo systemctl restart containerd kubelet
+sudo journalctl -u containerd -u kubelet -n 100 --no-pager
+```
+
 On the control plane:
 
 ```bash
