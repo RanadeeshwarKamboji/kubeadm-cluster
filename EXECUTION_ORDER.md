@@ -5,6 +5,13 @@ Use this runbook to build a kubeadm cluster with containerd and Calico.
 For lab / small clusters, the control-plane (master) node is allowed to schedule
 application pods by default (`SCHEDULE_ON_CONTROL_PLANE=true` in `config.env`).
 
+| Document | Purpose |
+| --- | --- |
+| [README.md](README.md) | Architecture, requirements, and configuration reference |
+| [UFW_PORTS.md](UFW_PORTS.md) | Firewall / UFW port rules |
+| [VALIDATION.md](VALIDATION.md) | Post-install checks, tests, and troubleshooting |
+| [POD_COMMUNICATION_TEST.md](POD_COMMUNICATION_TEST.md) | Cross-node pod connectivity test |
+
 ---
 
 ## 0. Prerequisites (all nodes)
@@ -14,9 +21,8 @@ application pods by default (`SCHEDULE_ON_CONTROL_PLANE=true` in `config.env`).
 3. Confirm Pod CIDR will **not** overlap your LAN.
    - Default in this repo: `10.244.0.0/16`
    - Your LAN `10.1.120.0/24` is safe with that default.
-4. Open required ports:
-   - Control plane: `6443`, `2379-2380`, `10250`, `10257`, `10259`
-   - Workers: `10250`
+4. Open required ports. See [UFW_PORTS.md](UFW_PORTS.md).
+5. Always allow SSH before enabling UFW so remote sessions are not locked out.
 
 ---
 
@@ -89,7 +95,7 @@ cd /path/to/kubeadm-cluster
 sudo ./install.sh --role control-plane
 ```
 
-This single command now:
+This single command:
 
 1. Validates the host
 2. Prepares the OS (swap off, kernel modules, sysctl)
@@ -132,14 +138,36 @@ a root shell. Do not copy `admin.conf` to worker nodes.
 From the control plane:
 
 ```bash
-scp output/join-worker.sh worker01:/path/to/kubeadm-cluster/
-scp output/join-worker.sh worker02:/path/to/kubeadm-cluster/
+scp output/join-worker.sh worker01:/path/to/kubeadm-cluster/join-worker.sh
+scp output/join-worker.sh worker02:/path/to/kubeadm-cluster/join-worker.sh
+```
+
+If SCP fails with permission denied, copy to the worker home directory first,
+then move the file into the repository:
+
+```bash
+scp output/join-worker.sh user@worker01:~/
+# on the worker:
+sudo mv ~/join-worker.sh /path/to/kubeadm-cluster/join-worker.sh
+sudo chmod 700 /path/to/kubeadm-cluster/join-worker.sh
 ```
 
 Accepted locations on the worker:
 
 - `<repo>/join-worker.sh` (preferred)
 - `<repo>/output/join-worker.sh`
+
+If the join token expires or `kubeadm join` fails with a JWS signature error,
+regenerate the script on the control plane:
+
+```bash
+JOIN_COMMAND="$(sudo kubeadm token create --ttl 24h --print-join-command)"
+printf '#!/usr/bin/env bash\nset -e\n\n%s\n' "$JOIN_COMMAND" \
+  > output/join-worker.sh
+chmod 700 output/join-worker.sh
+```
+
+Then copy the new script to each worker again.
 
 ---
 
@@ -152,86 +180,31 @@ cd /path/to/kubeadm-cluster
 sudo ./install.sh --role worker
 ```
 
----
+The worker installer:
 
-## 6. Validate the cluster
-
-On every node, verify that containerd and kubelet are running:
-
-```bash
-sudo systemctl status containerd kubelet --no-pager
-sudo systemctl is-active containerd kubelet
-sudo systemctl --failed
-```
-
-Both `containerd` and `kubelet` should report `active`. If either service is
-inactive:
-
-```bash
-sudo systemctl restart containerd kubelet
-sudo journalctl -u containerd -u kubelet -n 100 --no-pager
-```
-
-On the control plane:
-
-```bash
-kubectl get nodes -o wide
-kubectl get pods -A
-kubectl get nodes --show-labels
-kubectl describe node master01 | grep -A5 Taints
-```
-
-Expected:
-
-- All nodes `Ready`
-- Calico pods running (`calico-node`, `calico-kube-controllers`)
-- Control-plane taints empty / none when scheduling is enabled
+1. Validates the host
+2. Prepares the OS
+3. Installs and configures containerd
+4. Installs kubeadm / kubelet (and kubectl unless disabled)
+5. Runs the join script
+6. Confirms kubelet configuration exists
 
 ---
 
-## 7. Prove apps can schedule on the control plane
+## 6. Next step: validate
 
-```bash
-kubectl create deployment nginx-on-master --image=nginx --replicas=1
-kubectl expose deployment nginx-on-master --port=80 --type=NodePort
+Installation is complete when:
 
-# Force scheduling on the control-plane node (optional)
-kubectl patch deployment nginx-on-master -p \
-'{"spec":{"template":{"spec":{"nodeName":"master01"}}}}'
+- Control-plane install finished without errors
+- Each worker joined successfully
+- `join-worker.sh` was present on every worker before join
 
-kubectl get pods -o wide
-```
-
-Confirm the pod lands on `master01` and reaches `Running`.
-
-Cleanup:
-
-```bash
-kubectl delete deployment nginx-on-master
-kubectl delete service nginx-on-master
-```
+Continue with [VALIDATION.md](VALIDATION.md) to verify nodes, Calico, scheduling,
+and networking.
 
 ---
 
-## 8. Day-2 operations
-
-Cluster info:
-
-```bash
-kubectl cluster-info
-kubectl get events -A
-```
-
-Logs:
-
-```bash
-journalctl -u kubelet -f
-journalctl -u containerd -f
-```
-
----
-
-## 9. Reset a node
+## 7. Reset a node
 
 ```bash
 cd /path/to/kubeadm-cluster
@@ -241,7 +214,7 @@ sudo ./install.sh --role reset
 This removes Kubernetes state and Kubernetes/CNI iptables chains without
 flushing the entire host firewall.
 
-After reset, re-run the install role for that node.
+After reset, re-run the install role for that node starting from section 3 or 5.
 
 ---
 
@@ -254,21 +227,8 @@ After reset, re-run the install role for that node.
 4. Configure ~/.kube/config for the control-plane login user
 5. scp output/join-worker.sh to each worker repo root
 6. sudo ./install.sh --role worker  (each worker)
-7. kubectl get nodes / pods -A
-8. Deploy a test app and verify it can run on master
+7. Follow VALIDATION.md
 ```
-
----
-
-## Troubleshooting shortcuts
-
-| Symptom | Likely cause | Fix |
-| --- | --- | --- |
-| Node `NotReady` | Calico missing / failing | Re-check control-plane install logs; `kubectl get pods -n kube-system` |
-| `join-worker.sh not found` | Script not copied into worker repo | Copy to `<repo>/join-worker.sh` |
-| Pods stuck `Pending` on master | Taint still present | Set `SCHEDULE_ON_CONTROL_PLANE=true` and re-run taint removal, or `kubectl taint nodes $(hostname) node-role.kubernetes.io/control-plane:NoSchedule-` |
-| Broken networking | Pod CIDR overlaps LAN | Change `POD_NETWORK_CIDR`, reset, and reinstall |
-| `envsubst: command not found` | Missing package | Install `gettext-base` |
 
 ---
 
