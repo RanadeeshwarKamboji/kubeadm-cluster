@@ -7,7 +7,7 @@ application pods by default (`SCHEDULE_ON_CONTROL_PLANE=true` in `config.env`).
 
 | Document | Purpose |
 | --- | --- |
-| [README.md](README.md) | Architecture, requirements, and configuration reference |
+| [../README.md](../README.md) | Architecture, requirements, and configuration reference |
 | [UFW_PORTS.md](UFW_PORTS.md) | Firewall / UFW port rules |
 | [VALIDATION.md](VALIDATION.md) | Post-install checks, tests, and troubleshooting |
 | [POD_COMMUNICATION_TEST.md](POD_COMMUNICATION_TEST.md) | Cross-node pod connectivity test |
@@ -59,7 +59,7 @@ Clone the repository:
 ```bash
 git clone <repository-url>
 cd kubeadm-cluster
-chmod +x *.sh common/*.sh addons/*.sh
+chmod +x install.sh scripts/*.sh common/*.sh addons/*.sh
 ```
 
 ---

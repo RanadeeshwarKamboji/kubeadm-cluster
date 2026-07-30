@@ -26,14 +26,14 @@ The automation supports:
 
 | Document | Purpose |
 | --- | --- |
-| [UFW_PORTS.md](UFW_PORTS.md) | Firewall / UFW port rules |
-| [EXECUTION_ORDER.md](EXECUTION_ORDER.md) | Step-by-step installation runbook |
-| [VALIDATION.md](VALIDATION.md) | Post-install checks, tests, and troubleshooting |
-| [POD_COMMUNICATION_TEST.md](POD_COMMUNICATION_TEST.md) | Cross-node pod connectivity test |
+| [docs/UFW_PORTS.md](docs/UFW_PORTS.md) | Firewall / UFW port rules |
+| [docs/EXECUTION_ORDER.md](docs/EXECUTION_ORDER.md) | Step-by-step installation runbook |
+| [docs/VALIDATION.md](docs/VALIDATION.md) | Post-install checks, tests, and troubleshooting |
+| [docs/POD_COMMUNICATION_TEST.md](docs/POD_COMMUNICATION_TEST.md) | Cross-node pod connectivity test |
 
-> **Install next:** [EXECUTION_ORDER.md](EXECUTION_ORDER.md)
+> **Install next:** [docs/EXECUTION_ORDER.md](docs/EXECUTION_ORDER.md)
 >
-> **Validate after install:** [VALIDATION.md](VALIDATION.md)
+> **Validate after install:** [docs/VALIDATION.md](docs/VALIDATION.md)
 
 ---
 
@@ -162,7 +162,7 @@ CLUSTER_DNS_DOMAIN="cluster.local"
 
 ## Required Ports
 
-UFW commands are in [UFW_PORTS.md](UFW_PORTS.md).
+UFW commands are in [docs/UFW_PORTS.md](docs/UFW_PORTS.md).
 
 Control-plane: `6443`, `2379-2380`, `10250`, `10257`, `10259`
 
@@ -176,16 +176,20 @@ Workers: `10250`, `10256`, `179`
 kubeadm-cluster/
 
 ├── README.md
-├── EXECUTION_ORDER.md
-├── VALIDATION.md
-├── UFW_PORTS.md
-├── POD_COMMUNICATION_TEST.md
 ├── config.env
-│
 ├── install.sh
-├── control-plane.sh
-├── worker.sh
-├── reset.sh
+├── pod-communication-test.yaml
+│
+├── docs/
+│   ├── UFW_PORTS.md
+│   ├── EXECUTION_ORDER.md
+│   ├── VALIDATION.md
+│   └── POD_COMMUNICATION_TEST.md
+│
+├── scripts/
+│   ├── control-plane.sh
+│   ├── worker.sh
+│   └── reset.sh
 │
 ├── common/
 │   ├── system.sh
@@ -265,8 +269,13 @@ Deploy workloads
 
 Detailed steps:
 
-1. Follow [EXECUTION_ORDER.md](EXECUTION_ORDER.md) to prepare nodes and install.
-2. Follow [VALIDATION.md](VALIDATION.md) to verify the cluster and networking.
+1. Follow [docs/EXECUTION_ORDER.md](docs/EXECUTION_ORDER.md) to prepare nodes and install.
+2. Follow [docs/VALIDATION.md](docs/VALIDATION.md) to verify the cluster and networking.
+
+```bash
+chmod +x install.sh scripts/*.sh common/*.sh addons/*.sh
+sudo ./install.sh --role control-plane
+```
 
 ---
 
@@ -291,7 +300,7 @@ and cleans Kubernetes/CNI iptables chains without flushing the entire host
 firewall.
 
 After reset, re-run the install role for that node. See
-[EXECUTION_ORDER.md](EXECUTION_ORDER.md).
+[docs/EXECUTION_ORDER.md](docs/EXECUTION_ORDER.md).
 
 ---
 

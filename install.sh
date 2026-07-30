@@ -144,7 +144,7 @@ control-plane)
 
 
     exec \
-    "${BASE_DIR}/control-plane.sh"
+    "${BASE_DIR}/scripts/control-plane.sh"
 
 
     ;;
@@ -159,7 +159,7 @@ worker)
 
 
     exec \
-    "${BASE_DIR}/worker.sh"
+    "${BASE_DIR}/scripts/worker.sh"
 
 
     ;;
@@ -174,7 +174,7 @@ reset)
 
 
     exec \
-    "${BASE_DIR}/reset.sh"
+    "${BASE_DIR}/scripts/reset.sh"
 
 
     ;;

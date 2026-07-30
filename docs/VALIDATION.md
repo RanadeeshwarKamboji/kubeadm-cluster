@@ -14,7 +14,7 @@ chmod 600 "$HOME/.kube/config"
 
 | Document | Purpose |
 | --- | --- |
-| [README.md](README.md) | Architecture, requirements, and configuration reference |
+| [../README.md](../README.md) | Architecture, requirements, and configuration reference |
 | [UFW_PORTS.md](UFW_PORTS.md) | Firewall / UFW port rules |
 | [EXECUTION_ORDER.md](EXECUTION_ORDER.md) | Step-by-step installation runbook |
 | [POD_COMMUNICATION_TEST.md](POD_COMMUNICATION_TEST.md) | Cross-node pod connectivity test |
@@ -94,7 +94,7 @@ Expected:
 - Node INTERNAL-IP values match your LAN addresses
 
 If nodes remain `NotReady`, re-check Calico pods and the Pod CIDR overlap rule
-in [README.md](README.md).
+in [../README.md](../README.md).
 
 ---
 
