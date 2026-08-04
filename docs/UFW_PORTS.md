@@ -22,7 +22,11 @@ sudo ufw allow 10259/tcp
 sudo ufw allow 10250/tcp
 sudo ufw allow 10256/tcp
 sudo ufw allow 179/tcp
+sudo ufw allow 30000:32767/tcp
+sudo ufw allow 30000:32767/udp
 ```
+
+Ports `30000-32767` are the default Kubernetes NodePort service range.
 
 Then enable and check:
 

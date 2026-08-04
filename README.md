@@ -166,7 +166,7 @@ UFW commands are in [docs/UFW_PORTS.md](docs/UFW_PORTS.md).
 
 Control-plane: `6443`, `2379-2380`, `10250`, `10257`, `10259`
 
-Workers: `10250`, `10256`, `179`
+Workers: `10250`, `10256`, `179`, and NodePort range `30000-32767` (TCP/UDP)
 
 ---
 
